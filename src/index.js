@@ -11,13 +11,6 @@ const app = express();
 /**
  * Database setup
  */
-mongoose.connect(
-  process.env.MONGO_URL,
-  {
-    useNewUrlParser: true
-  }
-);
-
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -29,4 +22,16 @@ app.use(
 
 app.use(require("./routes"));
 
-app.listen(3000);
+async function start() {
+  await mongoose.connect(process.env.MONGO_URL);
+  return app.listen(3000);
+}
+
+if (require.main === module) {
+  start().catch((error) => {
+    console.error("Failed to start:", error.message);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = app;

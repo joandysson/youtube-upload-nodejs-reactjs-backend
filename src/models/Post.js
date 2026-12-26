@@ -1,10 +1,10 @@
 const mongoose = require("mongoose");
-const aws = require("aws-sdk");
+const { S3Client, DeleteObjectCommand } = require("@aws-sdk/client-s3");
 const fs = require("fs");
 const path = require("path");
 const { promisify } = require("util");
 
-const s3 = new aws.S3();
+const s3 = new S3Client({});
 
 const PostSchema = new mongoose.Schema({
   name: String,
@@ -23,19 +23,18 @@ PostSchema.pre("save", function() {
   }
 });
 
-PostSchema.pre("remove", function() {
+PostSchema.pre("deleteOne", { document: true, query: false }, function() {
   if (process.env.STORAGE_TYPE === "s3") {
     return s3
-      .deleteObject({
+      .send(new DeleteObjectCommand({
         Bucket: process.env.BUCKET_NAME,
         Key: this.key
-      })
-      .promise()
+      }))
       .then(response => {
-        console.log(response.status);
+        console.log(response.$metadata?.httpStatusCode);
       })
       .catch(response => {
-        console.log(response.status);
+        console.log(response.$metadata?.httpStatusCode);
       });
   } else {
     return promisify(fs.unlink)(

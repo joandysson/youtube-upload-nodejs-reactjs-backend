@@ -26,7 +26,8 @@ routes.post("/posts", multer(multerConfig).single("file"), async (req, res) => {
 routes.delete("/posts/:id", async (req, res) => {
   const post = await Post.findById(req.params.id);
 
-  await post.remove();
+  if (!post) return res.sendStatus(404);
+  await post.deleteOne();
 
   return res.send();
 });
